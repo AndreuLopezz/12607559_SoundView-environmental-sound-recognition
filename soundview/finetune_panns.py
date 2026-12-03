@@ -72,9 +72,17 @@ def make_full_panns_model(
 # Load requested ESC-50 waveforms on demand without keeping all resampled
 # clips in GPU memory.
 class PannsWaveformDataset(Dataset):
-    def __init__(self, data_dir: Path, records: list[Esc50Record]):
+    def __init__(
+        self,
+        data_dir: Path,
+        records: list[Esc50Record],
+        random_gain_db: float = 0.0,
+    ):
+        if not math.isfinite(random_gain_db) or random_gain_db < 0:
+            raise ValueError("Random gain range must be finite and non-negative")
         self.audio_dir = Path(data_dir) / "audio"
         self.records = records
+        self.random_gain_db = random_gain_db
 
     def __len__(self) -> int:
         return len(self.records)
@@ -83,6 +91,15 @@ class PannsWaveformDataset(Dataset):
         record = self.records[index]
         audio, _ = load_audio(self.audio_dir / record.filename)
         waveform = torch.from_numpy(prepare_panns_audio(audio))
+        if self.random_gain_db > 0:
+            gain_db = (
+                torch.empty(())
+                .uniform_(-self.random_gain_db, self.random_gain_db)
+                .item()
+            )
+            # Scale the floating waveform without clipping, so this experiment
+            # changes volume without introducing distortion.
+            waveform = waveform * (10 ** (gain_db / 20))
         return waveform, record.target
 
 
@@ -195,7 +212,10 @@ def load_completed_full_fold(
 
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    if summary["settings"] != settings:
+    # Older unaugmented reports did not store the zero-gain setting.
+    saved_settings = {"random_gain_db": 0.0, **summary["settings"]}
+    expected_settings = {"random_gain_db": 0.0, **settings}
+    if saved_settings != expected_settings:
         raise ValueError(f"Fold {test_fold} used different settings")
     if (
         summary["model"] != "panns_full_finetune"
@@ -213,7 +233,7 @@ def load_completed_full_fold(
 
 
 # Fine-tune all learned CNN14 feature layers on one official split. Validation
-# chooses the checkpoint; the held-out test fold is scored once afterward.
+# chooses the checkpoint, the held-out test fold is scored once afterward.
 def train_full_panns_fold(
     backbone: nn.Module,
     head_checkpoint: dict,
@@ -228,6 +248,7 @@ def train_full_panns_fold(
     patience: int = 5,
     seed: int = 42,
     device: torch.device | None = None,
+    random_gain_db: float = 0.0,
 ) -> dict:
     if device is None:
         if not torch.cuda.is_available():
@@ -241,6 +262,8 @@ def train_full_panns_fold(
         )
     if min(backbone_lr, head_lr) <= 0:
         raise ValueError("Learning rates must be positive")
+    if not math.isfinite(random_gain_db) or random_gain_db < 0:
+        raise ValueError("Random gain range must be finite and non-negative")
 
     set_seed(seed)
     records = read_metadata(data_dir)
@@ -249,9 +272,13 @@ def train_full_panns_fold(
     for record in records:
         class_names[record.target] = record.category
 
-    def make_loader(selected_records: list[Esc50Record], shuffle: bool) -> DataLoader:
+    def make_loader(
+        selected_records: list[Esc50Record],
+        shuffle: bool,
+        gain_db: float = 0.0,
+    ) -> DataLoader:
         return DataLoader(
-            PannsWaveformDataset(data_dir, selected_records),
+            PannsWaveformDataset(data_dir, selected_records, random_gain_db=gain_db),
             batch_size=batch_size,
             shuffle=shuffle,
             collate_fn=pad_waveform_batch,
@@ -259,7 +286,7 @@ def train_full_panns_fold(
             pin_memory=device.type == "cuda",
         )
 
-    train_loader = make_loader(train_records, shuffle=True)
+    train_loader = make_loader(train_records, shuffle=True, gain_db=random_gain_db)
     validation_loader = make_loader(validation_records, shuffle=False)
     model = make_full_panns_model(backbone, head_checkpoint).to(device)
     backbone_parameters = [
@@ -429,6 +456,7 @@ def train_full_panns_fold(
             "head_lr": head_lr,
             "precision": "float32",
             "gradient_clip_norm": 1.0,
+            "random_gain_db": random_gain_db,
             "patience": patience,
             "seed": seed,
         },

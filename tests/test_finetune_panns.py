@@ -51,8 +51,19 @@ def test_partial_model_freezes_early_layers_and_uses_saved_head():
 
 # Full fine-tuning uses all pretrained feature layers and saves a test report
 # only after the best epoch has been chosen using validation.
-def test_full_finetuning_saves_a_selected_test_report(tmp_path):
+def test_full_finetuning_saves_a_selected_test_report(tmp_path, monkeypatch):
+    from soundview import finetune_panns
     from soundview.finetune_panns import train_full_panns_fold
+
+    loaded_splits = []
+    original_dataset = finetune_panns.PannsWaveformDataset
+
+    class RecordingDataset(original_dataset):
+        def __init__(self, data_dir, records, random_gain_db=0.0):
+            loaded_splits.append(({record.fold for record in records}, random_gain_db))
+            super().__init__(data_dir, records, random_gain_db=random_gain_db)
+
+    monkeypatch.setattr(finetune_panns, "PannsWaveformDataset", RecordingDataset)
 
     class SmallPanns(nn.Module):
         def __init__(self):
@@ -96,6 +107,7 @@ def test_full_finetuning_saves_a_selected_test_report(tmp_path):
         epochs=1,
         batch_size=2,
         accumulation_steps=2,
+        random_gain_db=6.0,
         device=torch.device("cpu"),
     )
 
@@ -105,6 +117,37 @@ def test_full_finetuning_saves_a_selected_test_report(tmp_path):
     assert (tmp_path / "full_fold5" / "best_full.pt").is_file()
     assert (tmp_path / "full_fold5" / "training_summary.json").is_file()
     assert (tmp_path / "full_fold5" / "test_evaluation.json").is_file()
+    assert loaded_splits == [({2, 3, 4}, 6.0), ({1}, 0.0), ({5}, 0.0)]
+    summary = json.loads(
+        (tmp_path / "full_fold5" / "training_summary.json").read_text(encoding="utf-8")
+    )
+    assert summary["settings"]["random_gain_db"] == 6.0
+
+
+# Changing gain scales the floating waveform without clipping it or changing
+# its duration or label. The default dataset leaves the waveform unchanged.
+def test_random_gain_scales_waveforms_reproducibly(tmp_path):
+    from soundview.data import Esc50Record
+    from soundview.finetune_panns import PannsWaveformDataset
+
+    audio_dir = tmp_path / "audio"
+    audio_dir.mkdir()
+    wavfile.write(audio_dir / "sound.wav", 44100, np.full(4410, 30000, np.int16))
+    records = [Esc50Record("sound.wav", 2, 0, "dog")]
+    clean = PannsWaveformDataset(tmp_path, records)
+    augmented = PannsWaveformDataset(tmp_path, records, random_gain_db=6.0)
+    original, label = clean[0]
+    torch.manual_seed(42)
+    expected_db = torch.empty(()).uniform_(-6.0, 6.0).item()
+    expected_gain = 10 ** (expected_db / 20)
+    torch.manual_seed(42)
+    changed, changed_label = augmented[0]
+
+    torch.testing.assert_close(changed, original * expected_gain)
+    assert changed_label == label == 0
+    assert changed.shape == original.shape
+    assert changed.abs().max() > 1.0
+    torch.testing.assert_close(clean[0][0], original)
 
 
 # Resume only a completed fold whose checkpoint, split, and settings match.
@@ -136,5 +179,11 @@ def test_load_completed_full_fold_checks_saved_run(tmp_path):
     (tmp_path / "test_evaluation.json").write_text(json.dumps(report), encoding="utf-8")
 
     assert load_completed_full_fold(tmp_path, 5, settings) == report
+    assert (
+        load_completed_full_fold(tmp_path, 5, {**settings, "random_gain_db": 0.0})
+        == report
+    )
+    with pytest.raises(ValueError, match="different settings"):
+        load_completed_full_fold(tmp_path, 5, {**settings, "random_gain_db": 6.0})
     with pytest.raises(ValueError, match="different settings"):
         load_completed_full_fold(tmp_path, 5, {"epochs": 10})
