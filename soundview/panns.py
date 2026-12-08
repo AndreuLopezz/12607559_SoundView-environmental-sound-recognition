@@ -13,7 +13,7 @@ from torch.nn.utils.rnn import pad_sequence
 from soundview.data import load_audio, read_metadata
 
 
-# ESC-50 uses 44.1 kHz; the chosen AudioSet CNN14 checkpoint expects 32 kHz.
+# ESC-50 uses 44.1 kHz, the chosen AudioSet CNN14 checkpoint expects 32 kHz.
 def prepare_panns_audio(audio: np.ndarray) -> np.ndarray:
     return resample_poly(audio, 320, 441).astype(np.float32)
 

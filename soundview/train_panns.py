@@ -28,7 +28,7 @@ def split_feature_folds(
     return train, validation, test
 
 
-# Fit the scale on training embeddings only; applying it to validation and test
+# Fit the scale on training embeddings only, applying it to validation and test
 # does not reveal their distributions during model selection.
 def normalize_features(
     features: np.ndarray, train_indices: np.ndarray
@@ -39,7 +39,7 @@ def normalize_features(
 
 
 # Check that the cached vectors still match the official CSV before fitting a
-# classifier; the cache can then be reused without rereading all WAV files.
+# classifier, the cache can then be reused without rereading all WAV files.
 def load_panns_features(
     data_dir: Path, features_path: Path
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[str]]:
@@ -69,7 +69,7 @@ def load_panns_features(
     return features, filenames, folds, targets, class_names
 
 
-# Train only the new linear classifier; the large pretrained CNN14 is never
+# Train only the new linear classifier, the large pretrained CNN14 is never
 # updated in this first transfer-learning experiment.
 def _train_head_epoch(
     head: nn.Module,
