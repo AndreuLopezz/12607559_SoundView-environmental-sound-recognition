@@ -10,3 +10,6 @@ data/
 datasets/
 checkpoints/
 runs/
+inference/input/*
+!inference/input/.gitkeep
+inference/output/

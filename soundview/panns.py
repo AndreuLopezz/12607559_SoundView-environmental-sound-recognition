@@ -18,11 +18,8 @@ def prepare_panns_audio(audio: np.ndarray) -> np.ndarray:
     return resample_poly(audio, 320, 441).astype(np.float32)
 
 
-# Import CNN14 from the official source checked out in Colab and restore its
-# AudioSet weights before extracting any ESC-50 representations.
-def load_panns_model(
-    source_dir: Path, checkpoint_path: Path, device: torch.device
-) -> torch.nn.Module:
+# Build the same CNN14 architecture for AudioSet loading and saved ESC-50 models.
+def build_panns_model(source_dir: Path) -> torch.nn.Module:
     pytorch_dir = Path(source_dir) / "pytorch"
     model_file = pytorch_dir / "models.py"
     if not model_file.is_file():
@@ -37,7 +34,7 @@ def load_panns_model(
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
-    model = module.Cnn14(
+    return module.Cnn14(
         sample_rate=32000,
         window_size=1024,
         hop_size=320,
@@ -46,6 +43,13 @@ def load_panns_model(
         fmax=14000,
         classes_num=527,
     )
+
+
+# Restore the original AudioSet weights used to initialize our experiments.
+def load_panns_model(
+    source_dir: Path, checkpoint_path: Path, device: torch.device
+) -> torch.nn.Module:
+    model = build_panns_model(source_dir)
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
     model.load_state_dict(checkpoint["model"])
     return model.to(device).eval()
