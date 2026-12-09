@@ -30,15 +30,52 @@ The hyperparameter search uses training folds 2-4 and validation fold 1, reservi
 
 ## Repository structure
 
-- `soundview/` contains audio preparation, models, training, evaluation, and report aggregation.
+- `soundview/` contains audio preparation, models, training, evaluation, report aggregation, and terminal inference.
 - `tests/` checks preprocessing, predictions, fold isolation, augmentation, and small CPU training runs.
 - `notebooks/experiments/` contains one Colab notebook per main experiment and `RESULTS.md`.
 - `notebooks/pilots/` contains the initial CNN trial and the partial fine-tuning benchmark.
-- Dataset audio, feature caches, and model checkpoints stay outside Git.
+- `inference/input/` accepts the WAV clips to classify, with generated CSV results in `inference/output/`.
+- Dataset audio, feature caches, uploaded clips, and model checkpoints stay outside Git.
+
+## Run terminal inference
+
+The Assignment 2 interface classifies WAV files from a folder. After creating and activating the Python environment below, install the PANNs dependencies:
+
+```powershell
+python -m pip install -r requirements-panns.txt
+```
+
+Place one or more five-second, mono, 16-bit PCM WAV files at 44,100 Hz in `inference/input/`, then run from the repository root:
+
+```powershell
+python -m soundview.predict
+```
+
+The terminal displays each class and confidence. `inference/output/predictions.csv` stores the results and is replaced on each run. Invalid clips are reported and skipped. The process runs in CPU inference mode and does not train a model. Other paths can be supplied with `--input-dir`, `--output-dir`, and `--checkpoint`.
+
+The executable checkpoint is the selected-parameter model for fold 5, epoch 11. Its individual test accuracy was 0.8800 and macro-F1 0.8781. The main result of 0.8820 is the mean of the five-fold experiment, not the single executable model's score. All 50 class labels and the saved feature normalization are used during inference.
+
+The first run downloads the model from the published [model-v1 release](https://github.com/AndreuLopezz/12607559_SoundView-environmental-sound-recognition/releases/tag/model-v1) and caches it under `checkpoints/`. A SHA-256 check verifies that it is the identified checkpoint. The pinned official CNN14 source is also cached there. Cached runs need neither Drive access nor another model download. See [the inference instructions](inference/README.md) for the folder workflow.
+
+## Published model
+
+The release contains `cnn14_soundview_fold5.pt`. Its identity, download URL, and SHA-256 are recorded in `soundview/model_info.json`. The model is attached to the release rather than stored in Git history. The direct download location is:
+
+```text
+https://github.com/AndreuLopezz/12607559_SoundView-environmental-sound-recognition/releases/download/model-v1/cnn14_soundview_fold5.pt
+```
+
+Local CPU inference and a fresh release download have been tested. To repeat the download check, use a checkpoint path that does not already contain the model:
+
+```powershell
+python -m soundview.predict --checkpoint checkpoints/release_test/cnn14_soundview_fold5.pt
+```
+
+The command downloads and verifies the file before running inference on the WAV clips in `inference/input/`.
 
 ## Install and check locally
 
-Use Python 3.11. From the repository root in PowerShell:
+Use Python 3.11. From the repository root in PowerShell, in my case I did it in a Conda environment named `soundview`:
 
 ```powershell
 conda create -n soundview python=3.11 -y
@@ -56,9 +93,15 @@ If the environment or dataset already exists, skip its creation or download. On 
 
 The local checks were verified with Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, PyTorch 2.15.0, scikit-learn 1.9.1, pytest 8.4.2, and Ruff 0.17.3. Substantial training runs used a Colab T4. The recorded initial PANNs runtime used Python 3.13.16, PyTorch 2.14.1, and TorchLibrosa 0.1.0. The requirements allow compatible version ranges, so results may vary across dependency versions and GPU runtimes.
 
+## Continuous integration
+
+[The GitHub Actions workflow](.github/workflows/tests.yml) runs on every push and can also be started manually from the repository's **Actions** tab. It installs the application dependencies with CPU-only PyTorch on Ubuntu and Python 3.11, then runs Ruff, the formatting check, and the existing pytest suite. A failed check marks the workflow as failed, with details in the Actions log.
+
+The tests generate temporary audio and use small models and simulated downloads. They do not require ESC-50, Drive, a GPU, or the released checkpoint. CI checks code behavior and style, while real CNN14 inference and release downloads are checked separately using the terminal instructions above.
+
 ## Reproduce the Colab experiments
 
-The notebooks are intentionally saved without outputs. [RESULTS.md](notebooks/experiments/RESULTS.md) records the measured results from the completed runs. Use a Colab GPU runtime and run a chosen notebook in cell order. VS Code can connect to that runtime. Every notebook prepares its own environment, downloads the project and ESC-50 when needed, installs dependencies, and mounts Google Drive. Model training and evaluation functions are shared in `soundview/`.
+The notebooks are intentionally saved without outputs. [RESULTS.md](notebooks/experiments/RESULTS.md) records the measured results from the completed runs. Use a Colab GPU runtime and run a chosen notebook in cell order. VS Code can connect to that runtime, that's how it was done. Every notebook prepares its own environment, downloads the project and ESC-50 when needed, installs dependencies, and mounts Google Drive. Model training and evaluation functions are shared in `soundview/`.
 
 | Notebook | Experiment | Drive folder under `SoundView/` |
 |---|---|---|
@@ -73,7 +116,7 @@ Run notebook 02 before 03, 05, or 06 to prepare their frozen head checkpoints. N
 
 The optional [20-epoch CNN pilot](notebooks/pilots/cnn_20_epochs.ipynb) reproduces the first validation-only trial. The [partial PANNs benchmark](notebooks/pilots/panns_partial_benchmark.ipynb) measures a few training batches without saving an adapted model or scoring test clips.
 
-PANNs uses 32 kHz input, while the CNN uses ESC-50's original 44.1 kHz recordings. The AudioSet CNN14 source is pinned to commit `d2f4b8c18eab44737fcc0de1248ae21eb43f6aa4`, and its checkpoint is downloaded from Zenodo into Drive.
+For training, the original AudioSet-pretrained CNN14 weights are downloaded from Zenodo and cached in Google Drive. The PANNs code is fixed to commit `d2f4b8c18eab44737fcc0de1248ae21eb43f6aa4` for reproducibility. Terminal inference downloads our ESC-50 fine-tuned model from the GitHub release.
 
 Each full fold saves a checkpoint, `training_summary.json`, and `test_evaluation.json`. The final cell combines five reports into `fivefold_summary.json`. Finished runs are reused only when their saved settings match. An interrupted full PANNs fold starts again from pretrained weights. Notebook 03 can reuse the original standalone fold-5 result in `panns_full_fold5/fp32_v2` when a complete canonical result does not exist. The hyperparameter notebook saves completed validation trials and `search_summary.json`, without test evaluation.
 
@@ -94,4 +137,4 @@ The planned hours below come from Assignment 1. Personal time estimates still ne
 
 ## Remaining deliverables
 
-The evaluated training pipeline and experiments form the current Assignment 2 implementation. The Gradio visual alert prototype proposed in Assignment 1 is not yet implemented. A runnable demo, calibrated or validated alert thresholds, the final report of at most five pages, and the four-minute presentation remain work for Assignment 3.
+Assignment 2 provides the training and evaluation experiments, a folder-based terminal inference interface, and the published model release. Personal work-hour estimates must still be completed before submission. Assignment 3 will add a graphical Gradio interface for short audio clips and configurable visual alerts, plus the final report of at most five pages and the four-minute presentation. Continuous listening is possible future work beyond that minimum version. The graphical prototype proposed in Assignment 1 is still pending, and model confidence thresholds remain to be validated.
