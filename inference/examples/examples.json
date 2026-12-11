@@ -1,0 +1,48 @@
+{
+  "dataset": "ESC-50",
+  "source_commit": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+  "examples": [
+    {
+      "filename": "5-117118-A-42.wav",
+      "category": "siren",
+      "target": 42,
+      "sha256": "79cbdaf2156d7af410fe97a5c131ee6f46f2f7a99f4051fadd01e931ad8c9e14",
+      "attribution": "[5-117118-A.ogg]: clip derived from siren_low.wav (http://www.freesound.org/people/UncleSigmund/sounds/117118/) by UncleSigmund [CC0]"
+    },
+    {
+      "filename": "5-203128-A-0.wav",
+      "category": "dog",
+      "target": 0,
+      "sha256": "435e476d5d429aa1cc51c23c9b5e5f8f472faf022846996ade18a457621d0552",
+      "attribution": "[5-203128-A.ogg]: clip derived from Toupie1.mp3 (http://www.freesound.org/people/Pierre%20Grandjean/sounds/203128/) by Pierre Grandjean [CC0]"
+    },
+    {
+      "filename": "5-181766-A-10.wav",
+      "category": "rain",
+      "target": 10,
+      "sha256": "608fcc0bef32512e2a984c7d3d2cac8ea161f6337ec0056850a6d34f07f8db35",
+      "attribution": "[5-181766-A.ogg]: clip derived from rain.aiff (http://www.freesound.org/people/laura222/sounds/181766/) by laura222 [CC0]"
+    },
+    {
+      "filename": "5-210612-A-37.wav",
+      "category": "clock_alarm",
+      "target": 37,
+      "sha256": "c08a0615afcfbe6b30ba536eeb3cc555d4bd25580a36f12f8b32330b83228dfb",
+      "attribution": "[5-210612-A.ogg]: clip derived from Alarm Clock (http://www.freesound.org/people/mefrancis13/sounds/210612/) by mefrancis13 [CC0]"
+    },
+    {
+      "filename": "5-221528-A-39.wav",
+      "category": "glass_breaking",
+      "target": 39,
+      "sha256": "f4796e4ec53c1dee2257365e58ff5ab75cf37d9a813f07b681927e85ee472cde",
+      "attribution": "[5-221528-A.ogg]: clip derived from Glass Break (http://www.freesound.org/people/unfa/sounds/221528/) by unfa [CC-BY]"
+    },
+    {
+      "filename": "5-218980-A-30.wav",
+      "category": "door_wood_knock",
+      "target": 30,
+      "sha256": "c917686cc7048be91d4dec61539344094a01233e649989264187388c9e95f82f",
+      "attribution": "[5-218980-A.ogg]: clip derived from knocking GOOD A_2.aif (http://www.freesound.org/people/bcimmet/sounds/218980/) by bcimmet [CC-BY]"
+    }
+  ]
+}

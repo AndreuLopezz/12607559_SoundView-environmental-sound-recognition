@@ -1,10 +1,10 @@
 # Terminal inference
 
-This is the Assignment 2 execution interface. From the repository root, activate the Python environment and install the PANNs dependencies:
+This is the Assignment 2 execution interface. From the repository root, activate the Python environment and install the project dependencies:
 
 ```powershell
 conda activate soundview
-python -m pip install -r requirements-panns.txt
+python -m pip install -r requirements.txt
 ```
 
 Put WAV files in `inference/input/` and run:
@@ -14,6 +14,17 @@ python -m soundview.predict
 ```
 
 Accepted clips are exactly five seconds long, mono, 16-bit PCM, and 44,100 Hz. Each valid clip produces a class name and model confidence in the terminal. Results are saved to `inference/output/predictions.csv`. The file is replaced on each run. Input files are left unchanged, and incompatible clips are reported and skipped.
+
+## Example clips
+
+[The examples directory](examples/README.md) provides six ESC-50 clips with expected labels and attribution. Download them and classify all six together:
+
+```powershell
+python inference/examples/download.py
+python -m soundview.predict --input-dir inference/examples --output-dir inference/output/examples
+```
+
+The WAV files are downloaded locally and remain outside Git. To try one clip with the default command, copy it from `inference/examples/` to `inference/input/`. Every WAV in the input folder is processed.
 
 The first run retrieves the trained checkpoint from the published [model-v1 release](https://github.com/AndreuLopezz/12607559_SoundView-environmental-sound-recognition/releases/tag/model-v1) and downloads the pinned official PANNs source. Both are cached under `checkpoints/`. Later runs can use these cached files without Drive access. Model identity and checksum are recorded in `soundview/model_info.json`. Local CPU inference and a fresh release download have been tested.
 

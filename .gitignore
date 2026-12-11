@@ -13,3 +13,5 @@ runs/
 inference/input/*
 !inference/input/.gitkeep
 inference/output/
+inference/examples/*.wav
+inference/examples/*.part

@@ -39,10 +39,10 @@ The hyperparameter search uses training folds 2-4 and validation fold 1, reservi
 
 ## Run terminal inference
 
-The Assignment 2 interface classifies WAV files from a folder. After creating and activating the Python environment below, install the PANNs dependencies:
+The Assignment 2 interface classifies WAV files from a folder. After creating and activating the Python environment below, install the project dependencies:
 
 ```powershell
-python -m pip install -r requirements-panns.txt
+python -m pip install -r requirements.txt
 ```
 
 Place one or more five-second, mono, 16-bit PCM WAV files at 44,100 Hz in `inference/input/`, then run from the repository root:
@@ -52,6 +52,13 @@ python -m soundview.predict
 ```
 
 The terminal displays each class and confidence. `inference/output/predictions.csv` stores the results and is replaced on each run. Invalid clips are reported and skipped. The process runs in CPU inference mode and does not train a model. Other paths can be supplied with `--input-dir`, `--output-dir`, and `--checkpoint`.
+
+For a ready-to-use demonstration, download [six example clips](inference/examples/README.md) and classify them together:
+
+```powershell
+python inference/examples/download.py
+python -m soundview.predict --input-dir inference/examples --output-dir inference/output/examples
+```
 
 The executable checkpoint is the selected-parameter model for fold 5, epoch 11. Its individual test accuracy was 0.8800 and macro-F1 0.8781. The main result of 0.8820 is the mean of the five-fold experiment, not the single executable model's score. All 50 class labels and the saved feature normalization are used during inference.
 
@@ -85,8 +92,8 @@ New-Item -ItemType Directory -Force ../datasets | Out-Null
 git clone --depth 1 https://github.com/karolpiczak/ESC-50.git ../datasets/ESC-50
 python -m soundview.data --data-dir ../datasets/ESC-50
 python -m pytest -q
-python -m ruff check soundview tests notebooks
-python -m ruff format --check soundview tests notebooks
+python -m ruff check soundview tests notebooks inference
+python -m ruff format --check soundview tests notebooks inference
 ```
 
 If the environment or dataset already exists, skip its creation or download. On Linux or macOS, replace `New-Item` with `mkdir -p ../datasets`. The expected files are `../datasets/ESC-50/meta/esc50.csv` and `../datasets/ESC-50/audio/`. The dataset check should report 2,000 clips, 50 classes, and 400 clips per fold.
@@ -124,17 +131,19 @@ Keep all weights, feature caches, and audio outside Git. The result document rec
 
 ## Time spent
 
-The planned hours below come from Assignment 1. Personal time estimates still need to be supplied before submission. GPU execution time is recorded separately in experiment summaries and is not a substitute for time spent implementing, inspecting, and documenting the project.
+The planned hours below come from Assignment 1. The provisional estimates allow four additional hours across model implementation, training and analysis, and testing and documentation, with web development deferred to Assignment 3. They are a proposed allocation based on the plan, not confirmed records of time spent, and require personal confirmation before submission. GPU execution time is recorded separately in experiment summaries and is not included as personal work time.
 
-| Task | Planned hours | Actual personal hours |
+| Task | Planned hours | Provisional personal-hours estimate |
 |---|---:|---:|
-| Dataset preparation | 5 | Pending estimate |
-| Model implementation | 8 | Pending estimate |
-| Training and analysis | 18 | Pending estimate |
-| Web application | 10 | Pending estimate |
-| Testing and documentation | 4 | Pending estimate |
-| Total programming work | 45 | Pending estimate |
+| Dataset preparation | 5 | 5 |
+| Model implementation | 8 | 9 |
+| Training and analysis | 18 | 20 |
+| Web application | 10 | 0 |
+| Testing and documentation | 4 | 5 |
+| Total programming work | 45 | 39 |
+
+Dataset preparation covers downloading and checking ESC-50 and preparing audio inputs. Model implementation includes the CNN, PANNs loading and fine-tuning, and terminal inference. Training and analysis includes experiment setup, inspecting results, hyperparameter comparisons, and Random Gain analysis. Testing and documentation includes pytest, Ruff, GitHub Actions, execution instructions, and the results record. The remaining 10 planned hours belong to the graphical web application in Assignment 3.
 
 ## Remaining deliverables
 
-Assignment 2 provides the training and evaluation experiments, a folder-based terminal inference interface, and the published model release. Personal work-hour estimates must still be completed before submission. Assignment 3 will add a graphical Gradio interface for short audio clips and configurable visual alerts, plus the final report of at most five pages and the four-minute presentation. Continuous listening is possible future work beyond that minimum version. The graphical prototype proposed in Assignment 1 is still pending, and model confidence thresholds remain to be validated.
+Assignment 2 provides the training and evaluation experiments, a folder-based terminal inference interface, and the published model release. Assignment 3 will add a graphical Gradio interface for short audio clips and configurable visual alerts, plus the final report of at most five pages and the four-minute presentation. Continuous listening is possible future work beyond that minimum version that will be developed in Assignment 3 in case the time permits. So it is almost complete, except for the graphical prototype proposed in Assignment 1 which is still pending and will be developed in Assignment 3.
