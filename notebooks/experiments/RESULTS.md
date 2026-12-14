@@ -1,6 +1,6 @@
 # Experiment results
 
-These are the measured results from the completed SoundView experiments. The notebooks are saved without cell outputs. This document records their results independently of whether a reader reruns the training.
+These are the measured results from the completed SoundView experiments. The notebooks are saved without cell outputs. This document records their results.
 
 The primary metric is mean macro-F1 across the five official ESC-50 test folds. The target set before training was at least 0.50. Each test fold has 400 clips, with eight examples per class. Every five-fold report contains all 2,000 unique clips. Mean fold macro-F1 averages five separately calculated scores. Pooled macro-F1 is calculated from all predictions together.
 
@@ -42,29 +42,29 @@ The selected-parameter run reached its 20-epoch limit on folds 1 and 3. Its mean
 
 [04_panns_hyperparameters.ipynb](04_panns_hyperparameters.ipynb) trained on folds 2-4 and selected settings using fold 1. Fold 5 was reserved and was not scored during the search. The historical baseline validation macro-F1 was 0.8806. Later stages retained the best configuration from the previous stage.
 
-| Change | Validation macro-F1 | Best epoch | Execution time in minutes |
-|---|---:|---:|---:|
-| CNN14 LR 3e-7 | 0.8856 | 9 | 12.3 |
-| CNN14 LR 3e-6 | 0.8923 | 11 | 14.2 |
-| Head LR 3e-6 | 0.8809 | 3 | 7.1 |
-| Head LR 3e-5 | 0.8834 | 12 | 15.0 |
-| Weight decay 0 | 0.8894 | 11 | 14.1 |
-| Weight decay 0.05 | 0.8923 | 11 | 14.0 |
-| Head dropout 0 | 0.8917 | 13 | 15.8 |
-| Head dropout 0.4 | 0.8897 | 9 | 12.4 |
+| Change | Validation macro-F1 | Best epoch |
+|---|---:|---:|
+| CNN14 LR 3e-7 | 0.8856 | 9 |
+| CNN14 LR 3e-6 | 0.8923 | 11 |
+| Head LR 3e-6 | 0.8809 | 3 |
+| Head LR 3e-5 | 0.8834 | 12 |
+| Weight decay 0 | 0.8894 | 11 |
+| Weight decay 0.05 | 0.8923 | 11 |
+| Head dropout 0 | 0.8917 | 13 |
+| Head dropout 0.4 | 0.8897 | 9 |
 
-The selected CNN14 learning rate was 3e-6. The head learning rate remained 1e-5, weight decay 0.01, and head dropout 0.2. Validation macro-F1 rose to 0.8923, a gain of 0.0117. Weight decay 0.05 tied that score, so the existing value of 0.01 was retained. Total execution time for the eight trials was about 105 minutes. This is GPU experiment time, not a record of personal project work hours.
+The selected CNN14 learning rate was 3e-6. The head learning rate remained 1e-5, weight decay 0.01, and head dropout 0.2. Validation macro-F1 rose to 0.8923, a gain of 0.0117. Weight decay 0.05 tied that score, so the existing value of 0.01 was retained.
 
 ## Initial CNN trials
 
 The initial [20-epoch CNN pilot](../pilots/cnn_20_epochs.ipynb) used training folds 2-4 and validation fold 1. The subsequent 40-epoch trial used the same split. These rows are validation results, not five-fold test results.
 
-| Maximum epochs | Epochs completed | Selected epoch | Validation accuracy | Validation macro-F1 | Execution time in seconds |
-|---:|---:|---:|---:|---:|---:|
-| 20 | 20 | 19 | 0.5025 | 0.4851 | 42.9 |
-| 40 | 29 | 24 | 0.5375 | 0.5334 | 40.4 |
+| Maximum epochs | Epochs completed | Selected epoch | Validation accuracy | Validation macro-F1 |
+|---:|---:|---:|---:|---:|
+| 20 | 20 | 19 | 0.5025 | 0.4851 |
+| 40 | 29 | 24 | 0.5375 | 0.5334 |
 
-The selected 40-epoch CNN checkpoint achieved test accuracy 0.5350 and macro-F1 0.5110 on fold 5. Its recorded model forward-pass time was 0.99 ms per clip, excluding loading, spectrogram generation, and device transfers. The complete five-fold CNN score in the main table is lower than this single-fold score.
+The selected 40-epoch CNN checkpoint achieved test accuracy 0.5350 and macro-F1 0.5110 on fold 5. The complete five-fold CNN score in the main table is lower than this single-fold score.
 
 ## Alert categories
 
@@ -83,7 +83,7 @@ Random Gain corrected 18 errors and introduced 27 new errors relative to the sel
 
 ## Technical checks and limitations
 
-The [partial fine-tuning benchmark](../pilots/panns_partial_benchmark.ipynb) measured training-only updates of the last CNN14 convolution block, embedding layer, and classifier on a T4. Three measured batches of size two averaged 0.053 seconds per batch, with 1.22 GiB of peak PyTorch-allocated GPU memory. Updated weights were discarded and no test score was produced.
+The [partial fine-tuning benchmark](../pilots/panns_partial_benchmark.ipynb) performed training-only updates of the last CNN14 convolution block, embedding layer, and classifier on a T4. It used three batches of size two, with 1.22 GiB of peak PyTorch-allocated GPU memory. Updated weights were discarded and no test score was produced.
 
 An initial full fine-tuning attempt with float16 produced non-finite losses from the first epoch. It is excluded from the performance comparison. Full fine-tuning experiments use float32. The exact first tensor that overflowed was not recorded.
 
@@ -93,4 +93,4 @@ The reports were checked against official filenames, folds, labels, and recalcul
 
 ## Source records
 
-Results were transcribed from the saved run reports: the CNN five-fold archive, `fivefold_summary.json` for frozen PANNs, `full_fivefold_summary.json` for the original full run, `search_summary.json` for hyperparameter testing, `fivefold_summary_2.json` for the selected parameters, and `fivefold_summary_gain.json` for Random Gain. The original reports, model weights, and dataset remain outside the submission repository. The notebooks regenerate their run summaries when executed.
+Results were transcribed from the saved run reports (that originally I stored in my Drive account as I was executing all in Colab): the CNN five-fold archive, `fivefold_summary.json` for frozen PANNs, `full_fivefold_summary.json` for the original full run, `search_summary.json` for hyperparameter testing, `fivefold_summary_2.json` for the selected parameters, and `fivefold_summary_gain.json` for Random Gain. The original reports, model weights, and dataset remain outside the submission repository. The notebooks regenerate their run summaries when executed.

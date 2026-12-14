@@ -1,9 +1,8 @@
 # Terminal inference
 
-This is the Assignment 2 execution interface. From the repository root, activate the Python environment and install the project dependencies:
+This is the Assignment 2 execution interface. From the repository root, create and activate a Python 3.11 environment using Conda or `venv`, as described in [the main README](../README.md#install-and-check-locally), then install the project dependencies:
 
 ```powershell
-conda activate soundview
 python -m pip install -r requirements.txt
 ```
 
@@ -26,7 +25,9 @@ python -m soundview.predict --input-dir inference/examples --output-dir inferenc
 
 The WAV files are downloaded locally and remain outside Git. To try one clip with the default command, copy it from `inference/examples/` to `inference/input/`. Every WAV in the input folder is processed.
 
-The first run retrieves the trained checkpoint from the published [model-v1 release](https://github.com/AndreuLopezz/12607559_SoundView-environmental-sound-recognition/releases/tag/model-v1) and downloads the pinned official PANNs source. Both are cached under `checkpoints/`. Later runs can use these cached files without Drive access. Model identity and checksum are recorded in `soundview/model_info.json`. Local CPU inference and a fresh release download have been tested.
+To try other ESC-50 clips, follow the [dataset download instructions in the main README](../README.md#install-and-check-locally), then copy any WAV files from `../datasets/ESC-50/audio/` into `inference/input/` and run `python -m soundview.predict`.
+
+The first run retrieves the trained checkpoint from the published [model-v1 release](https://github.com/AndreuLopezz/12607559_SoundView-environmental-sound-recognition/releases/tag/model-v1) and downloads the pinned official PANNs source. Both are cached under `checkpoints/`. Later runs reuse the locally stored model and source without downloading them again. Model identity and checksum are recorded in `soundview/model_info.json`. Local CPU inference and a fresh release download have been tested.
 
 The executable model is the selected-parameter CNN14 checkpoint from fold 5, epoch 11. Its held-out fold-5 accuracy was 0.8800 and macro-F1 was 0.8781. The five-fold experiment's mean macro-F1 of 0.8820 combines five separately trained models and is not this single checkpoint's individual score. Confidence is an uncalibrated model estimate.
 
