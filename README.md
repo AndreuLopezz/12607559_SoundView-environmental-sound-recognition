@@ -146,7 +146,7 @@ Each full fold saves a checkpoint, `training_summary.json`, and `test_evaluation
 
 ## Time spent
 
-The table compares the Assignment 1 plan with a provisional allocation for the work completed so far. It allows four additional hours across model implementation, training and analysis, and testing and documentation, while the 10 planned web-development hours remain for Assignment 3. GPU execution time is recorded separately in experiment summaries and is not included in personal work time.
+The table compares the Assignment 1 plan with a provisional allocation for the work completed so far. It allows six additional hours across model implementation, training and analysis, and testing and documentation, while the 10 planned web-development hours remain for Assignment 3. GPU execution time is recorded separately in experiment summaries and is not included in personal work time.
 
 | Task | Planned hours | Provisional personal-hours estimate |
 |---|---:|---:|
